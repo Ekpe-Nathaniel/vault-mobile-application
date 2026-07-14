@@ -11,7 +11,7 @@ class PasswordResetToken(Base):
     __tablename__ = "password_reset_tokens"
 
     id: Mapped[str] = mapped_column(
-        String(32), primary_key=True, default_factory=lambda: uuid.uuid4().hex
+        String(32), primary_key=True, default=lambda: uuid.uuid4().hex
     )
     token: Mapped[str] = mapped_column(
         String(512), unique=True, index=True, nullable=False
@@ -22,7 +22,7 @@ class PasswordResetToken(Base):
     expires_at: Mapped[datetime] = mapped_column(nullable=False)
     is_used: Mapped[bool] = mapped_column(default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        nullable=False, default_factory=datetime.utcnow
+        nullable=False, default=datetime.utcnow
     )
 
     # Relationships

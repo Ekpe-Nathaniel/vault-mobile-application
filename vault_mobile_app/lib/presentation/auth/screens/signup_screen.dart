@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -84,7 +85,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
       password: _passwordController.text,
     );
     if (auth.isAuthenticated && mounted) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/auth/verify-email', (_) => false);
+      context.go('/auth/verify-email');
     } else if (auth.errorMessage != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(auth.errorMessage!), backgroundColor: VaultColors.error));
     }
@@ -186,6 +187,15 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
                           _buildTermsCheckbox(),
                           const SizedBox(height: 24),
                           VaultButton(label: 'Create Account', onPressed: _signup),
+                          const SizedBox(height: 24),
+                          _buildDivider(),
+                          const SizedBox(height: 24),
+                          VaultButton(
+                            label: 'Continue with Google',
+                            onPressed: () {},
+                            style: VaultButtonStyle.outlined,
+                            icon: Icons.g_mobiledata_rounded,
+                          ),
                           const SizedBox(height: 32),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -208,6 +218,19 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildDivider() {
+    return Row(
+      children: [
+        const Expanded(child: Divider(color: VaultColors.borderDark)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text('OR', style: GoogleFonts.inter(color: VaultColors.textMuted, fontSize: 11, letterSpacing: 2)),
+        ),
+        const Expanded(child: Divider(color: VaultColors.borderDark)),
+      ],
     );
   }
 

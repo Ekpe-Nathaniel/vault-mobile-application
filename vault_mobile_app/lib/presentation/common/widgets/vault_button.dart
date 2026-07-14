@@ -76,10 +76,10 @@ class _VaultButtonState extends State<VaultButton> with SingleTickerProviderStat
       VaultButtonStyle.ghost => TextButton(onPressed: widget.isLoading ? null : widget.onPressed, style: btnStyle, child: child),
     };
 
-    return GestureDetector(
-      onTapDown: (_) => _controller.forward(),
-      onTapUp: (_) => _controller.reverse(),
-      onTapCancel: () => _controller.reverse(),
+    return Listener(
+      onPointerDown: (_) => _controller.forward(),
+      onPointerUp: (_) => _controller.reverse(),
+      onPointerCancel: (_) => _controller.reverse(),
       child: AnimatedBuilder(animation: _scaleAnim, builder: (_, child) => Transform.scale(scale: _scaleAnim.value, child: child), child: widget.isExpanded ? SizedBox(width: double.infinity, child: btn) : btn),
     );
   }

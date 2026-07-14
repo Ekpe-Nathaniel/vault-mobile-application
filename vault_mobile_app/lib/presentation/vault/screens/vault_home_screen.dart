@@ -298,7 +298,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
     required String category,
     required String date,
   }) {
-    return TweenAnimationWidget<int>(
+    return TweenAnimationWidget(
       key: ValueKey('$id-$index'),
       index: index,
       builder: (context, child) => child,
@@ -555,7 +555,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
   }
 }
 
-class TweenAnimationWidget<T> extends StatelessWidget {
+class TweenAnimationWidget extends StatelessWidget {
   final int index;
   final Widget Function(BuildContext, Widget) builder;
   final Widget child;

@@ -11,7 +11,7 @@ class VaultItem(Base):
     __tablename__ = "vault_items"
 
     id: Mapped[str] = mapped_column(
-        String(32), primary_key=True, default_factory=lambda: uuid.uuid4().hex
+        String(32), primary_key=True, default=lambda: uuid.uuid4().hex
     )
     user_id: Mapped[str] = mapped_column(
         String(32), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -29,10 +29,10 @@ class VaultItem(Base):
     )
     is_hidden: Mapped[bool] = mapped_column(default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        nullable=False, default_factory=datetime.utcnow
+        nullable=False, default=datetime.utcnow
     )
     updated_at: Mapped[datetime] = mapped_column(
-        nullable=False, default_factory=datetime.utcnow, onupdate=datetime.utcnow
+        nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
     )
 
     # Relationships

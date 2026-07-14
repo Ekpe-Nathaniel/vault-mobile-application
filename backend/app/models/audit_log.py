@@ -11,7 +11,7 @@ class AuditLog(Base):
     __tablename__ = "audit_logs"
 
     id: Mapped[str] = mapped_column(
-        String(32), primary_key=True, default_factory=lambda: uuid.uuid4().hex
+        String(32), primary_key=True, default=lambda: uuid.uuid4().hex
     )
     user_id: Mapped[str] = mapped_column(
         String(32), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -22,7 +22,7 @@ class AuditLog(Base):
     ip_address: Mapped[str | None] = mapped_column(String(45), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        nullable=False, default_factory=datetime.utcnow
+        nullable=False, default=datetime.utcnow
     )
 
     # Relationships

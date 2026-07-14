@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../common/widgets/vault_button.dart';
@@ -159,13 +160,14 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with SingleTicker
       children: List.generate(6, (i) => Container(
         width: 48, height: 56,
         margin: const EdgeInsets.symmetric(horizontal: 4),
-        child: KeyboardListener(
-          focusNode: FocusNode(),
-          onKeyEvent: (event) {
+        child: Focus(
+          onKeyEvent: (node, event) {
             if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace && _otpControllers[i].text.isEmpty && i > 0) {
               _otpControllers[i - 1].clear();
               _otpFocusNodes[i - 1].requestFocus();
+              return KeyEventResult.handled;
             }
+            return KeyEventResult.ignored;
           },
           child: TextField(
             controller: _otpControllers[i],
@@ -213,7 +215,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with SingleTicker
             const SizedBox(height: 12),
             Text('Your email has been verified successfully', style: GoogleFonts.inter(color: VaultColors.textSecondary, fontSize: 15)),
             const SizedBox(height: 48),
-            VaultButton(label: 'Continue to Vault', onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/vault', (_) => false)),
+            VaultButton(label: 'Continue to Vault', onPressed: () => context.go('/vault')),
           ],
         ),
       ),

@@ -79,7 +79,13 @@ class ApiClient {
         return const NetworkException(message: 'No internet connection');
       case DioExceptionType.badResponse:
         final statusCode = e.response?.statusCode;
-        final message = e.response?.data?['detail'] ?? 'An error occurred';
+        final data = e.response?.data;
+        String message = 'An error occurred';
+        if (data is Map<String, dynamic>) {
+          message = data['detail'] as String? ?? message;
+        } else if (data is String) {
+          message = data;
+        }
         if (statusCode == 401) return AuthException(message: message, statusCode: statusCode);
         if (statusCode == 422) return ValidationException(message: message);
         if (statusCode != null && statusCode >= 500) return ServerException(message: message, statusCode: statusCode);

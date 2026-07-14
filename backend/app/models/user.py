@@ -11,7 +11,7 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(
-        String(32), primary_key=True, default_factory=lambda: uuid.uuid4().hex
+        String(32), primary_key=True, default=lambda: uuid.uuid4().hex
     )
     email: Mapped[str] = mapped_column(
         String(255), unique=True, index=True, nullable=False
@@ -29,10 +29,10 @@ class User(Base):
         String(255), unique=True, index=True, nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        nullable=False, default_factory=datetime.utcnow
+        nullable=False, default=datetime.utcnow
     )
     updated_at: Mapped[datetime] = mapped_column(
-        nullable=False, default_factory=datetime.utcnow, onupdate=datetime.utcnow
+        nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
     )
 
     # Relationships

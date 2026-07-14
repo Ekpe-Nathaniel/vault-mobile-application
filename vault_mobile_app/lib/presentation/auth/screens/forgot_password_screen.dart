@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../common/widgets/vault_button.dart';
@@ -135,7 +136,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> with Single
         const SizedBox(height: 4),
         Text(_emailController.text, style: GoogleFonts.inter(color: VaultColors.accent, fontSize: 14, fontWeight: FontWeight.w600)),
         const SizedBox(height: 40),
-        VaultButton(label: 'Back to Sign In', onPressed: () => Navigator.of(context).popUntil((r) => r.settings.name == '/auth/login')),
+        VaultButton(label: 'Back to Sign In', onPressed: () => context.go('/auth/login')),
         const SizedBox(height: 16),
         VaultButton(
           label: 'Resend Email',

@@ -52,7 +52,7 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.login(email: email, password: password);
       _user = await _authRepository.getCurrentUser();
       _state = AuthState.authenticated;
-    } on AuthException catch (e) {
+    } on AppException catch (e) {
       _state = AuthState.error;
       _errorMessage = e.message;
     } catch (e) {
@@ -72,7 +72,7 @@ class AuthProvider extends ChangeNotifier {
       await _authRepository.signup(email: email, username: username, password: password, fullName: fullName);
       _user = await _authRepository.getCurrentUser();
       _state = AuthState.authenticated;
-    } on AuthException catch (e) {
+    } on AppException catch (e) {
       _state = AuthState.error;
       _errorMessage = e.message;
     } catch (e) {

@@ -29,11 +29,6 @@ class VaultProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String? get selectedCategory => _selectedCategory;
 
-  List<VaultItemModel> get filteredItems {
-    if (_selectedCategory == null) return _items;
-    return _items.where((item) => item.category == _selectedCategory).toList();
-  }
-
   Future<void> loadItems({bool refresh = false}) async {
     if (refresh) {
       _currentPage = 1;

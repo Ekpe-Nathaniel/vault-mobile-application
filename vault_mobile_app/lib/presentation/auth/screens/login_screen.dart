@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -45,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     final auth = context.read<AuthProvider>();
     await auth.login(email: _emailController.text.trim(), password: _passwordController.text);
     if (auth.isAuthenticated && mounted) {
-      Navigator.of(context).pushReplacementNamed('/vault');
+      context.go('/vault');
     } else if (auth.errorMessage != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(auth.errorMessage!), backgroundColor: VaultColors.error));
     }
@@ -115,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           Align(
                             alignment: Alignment.centerRight,
                             child: TextButton(
-                              onPressed: () => Navigator.of(context).pushNamed('/auth/forgot-password'),
+                              onPressed: () => context.push('/auth/forgot-password'),
                               child: Text('Forgot password?', style: GoogleFonts.inter(color: VaultColors.accent, fontSize: 13, fontWeight: FontWeight.w500)),
                             ),
                           ),
@@ -136,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                             children: [
                               Text("Don't have an account? ", style: GoogleFonts.inter(color: VaultColors.textSecondary, fontSize: 14)),
                               GestureDetector(
-                                onTap: () => Navigator.of(context).pushNamed('/auth/signup'),
+                                onTap: () => context.push('/auth/signup'),
                                 child: Text('Sign Up', style: GoogleFonts.inter(color: VaultColors.accent, fontSize: 14, fontWeight: FontWeight.w600)),
                               ),
                             ],
@@ -156,14 +157,13 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   }
 
   Widget _buildLogo() {
-    return Container(
-      width: 64, height: 64,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const LinearGradient(colors: [VaultColors.primary, VaultColors.accent]),
-        boxShadow: [BoxShadow(color: VaultColors.accent.withValues(alpha: 0.25), blurRadius: 24, spreadRadius: 2)],
+    return GestureDetector(
+      onTap: () => context.go('/onboarding'),
+      child: Container(
+        width: 40, height: 40,
+        decoration: BoxDecoration(color: VaultColors.surfaceDark, borderRadius: BorderRadius.circular(12), border: Border.all(color: VaultColors.borderDark)),
+        child: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
       ),
-      child: const Icon(Icons.shield_rounded, size: 32, color: Colors.white),
     );
   }
 

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/constants/app_constants.dart';
 import '../common/widgets/vault_button.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -44,11 +43,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     }
   }
 
-  Future<void> _complete() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(AppConstants.onboardedKey, true);
+  void _complete() {
     if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/auth/login');
+      context.go('/auth/login');
     }
   }
 
