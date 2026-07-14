@@ -1,0 +1,705 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../common/widgets/vault_button.dart';
+import '../../common/widgets/vault_header.dart';
+import '../../common/widgets/vault_text_field.dart';
+import '../providers/steganography_provider.dart';
+
+class DecodeScreen extends StatefulWidget {
+  const DecodeScreen({super.key});
+
+  @override
+  State<DecodeScreen> createState() => _DecodeScreenState();
+}
+
+class _DecodeScreenState extends State<DecodeScreen>
+    with SingleTickerProviderStateMixin {
+  final _passwordController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+  bool _obscurePassword = true;
+  late AnimationController _animController;
+  late Animation<double> _fadeAnim;
+  late Animation<Offset> _slideAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _fadeAnim = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOut,
+    );
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.10),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOutCubic,
+    ));
+    _animController.forward();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<SteganographyProvider>().reset();
+    });
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _pickImage(ImageSource source) {
+    context.read<SteganographyProvider>().pickStegoImage(source: source);
+  }
+
+  Future<void> _decode() async {
+    if (!_formKey.currentState!.validate()) return;
+    await context.read<SteganographyProvider>().decodeImage();
+  }
+
+  void _copyToClipboard(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Copied to clipboard',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+        ),
+        backgroundColor: VaultColors.success,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: VaultColors.backgroundDark,
+      body: FadeTransition(
+        opacity: _fadeAnim,
+        child: SlideTransition(
+          position: _slideAnim,
+          child: Consumer<SteganographyProvider>(
+            builder: (context, provider, _) {
+              return CustomScrollView(
+                slivers: [
+                  const SliverToBoxAdapter(
+                    child: VaultHeader(
+                      title: 'Decode',
+                      subtitle: 'Extract hidden data from an image',
+                      showBack: true,
+                    ),
+                  ),
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        _buildImageSection(provider),
+                        const SizedBox(height: 24),
+                        _buildFormSection(provider),
+                        const SizedBox(height: 28),
+                        _buildDecodeButton(provider),
+                        if (provider.decodeState == StegoState.loading) ...[
+                          const SizedBox(height: 24),
+                          _buildProgressIndicator(),
+                        ],
+                        if (provider.decodeState == StegoState.success &&
+                            provider.decodedData != null) ...[
+                          const SizedBox(height: 24),
+                          _buildResultSection(provider),
+                        ],
+                        if (provider.decodeState == StegoState.error &&
+                            provider.errorMessage != null) ...[
+                          const SizedBox(height: 16),
+                          _buildErrorBanner(provider.errorMessage!),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImageSection(SteganographyProvider provider) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Stego Image',
+          style: GoogleFonts.inter(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: VaultColors.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 10),
+        if (provider.selectedStegoImage != null)
+          _buildImagePreview(provider.selectedStegoImage!)
+        else
+          _buildImagePicker(),
+      ],
+    );
+  }
+
+  Widget _buildImagePicker() {
+    return GestureDetector(
+      onTap: () => _showImageSourceSheet(),
+      child: Container(
+        width: double.infinity,
+        height: 200,
+        decoration: BoxDecoration(
+          color: VaultColors.surfaceDark,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: VaultColors.borderDark,
+            width: 1.5,
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: VaultColors.primaryLight.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: VaultColors.borderDark,
+                  width: 1,
+                ),
+              ),
+              child: const Icon(
+                Icons.image_search_rounded,
+                size: 30,
+                color: VaultColors.accent,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Tap to select stego image',
+              style: GoogleFonts.inter(
+                color: VaultColors.textSecondary,
+                fontWeight: FontWeight.w500,
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Image with hidden data inside',
+              style: GoogleFonts.inter(
+                color: VaultColors.textMuted,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImagePreview(XFile image) {
+    return Stack(
+      children: [
+        Container(
+          width: double.infinity,
+          height: 220,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: VaultColors.borderDark, width: 1),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Image.file(
+            File(image.path),
+            fit: BoxFit.cover,
+          ),
+        ),
+        Positioned(
+          top: 10,
+          right: 10,
+          child: GestureDetector(
+            onTap: () {
+              context.read<SteganographyProvider>().reset();
+              _passwordController.clear();
+            },
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: VaultColors.backgroundDark.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: VaultColors.borderDark,
+                  width: 1,
+                ),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                color: VaultColors.textSecondary,
+                size: 20,
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 10,
+          left: 10,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: VaultColors.backgroundDark.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: VaultColors.borderDark,
+                width: 1,
+              ),
+            ),
+            child: Text(
+              image.name,
+              style: GoogleFonts.inter(
+                color: VaultColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 10,
+          right: 10,
+          child: GestureDetector(
+            onTap: () => _showImageSourceSheet(),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: VaultColors.primary,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: VaultColors.primaryLight,
+                  width: 1,
+                ),
+              ),
+              child: const Icon(
+                Icons.cameraswitch_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFormSection(SteganographyProvider provider) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Decryption Password',
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: VaultColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          VaultTextField(
+            label: 'Password',
+            hint: 'Enter decryption password',
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            prefixIcon: const Icon(
+              Icons.key_rounded,
+              color: VaultColors.textMuted,
+              size: 20,
+            ),
+            suffixIcon: GestureDetector(
+              onTap: () => setState(() => _obscurePassword = !_obscurePassword),
+              child: Icon(
+                _obscurePassword
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                color: VaultColors.textMuted,
+                size: 20,
+              ),
+            ),
+            validator: (value) {
+              if (value == null || value.trim().isEmpty) {
+                return 'Please enter the decryption password';
+              }
+              return null;
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDecodeButton(SteganographyProvider provider) {
+    final isDisabled = provider.selectedStegoImage == null ||
+        provider.decodeState == StegoState.loading;
+
+    return VaultButton(
+      label: 'Extract & Decrypt',
+      icon: Icons.vpn_key_rounded,
+      isLoading: provider.decodeState == StegoState.loading,
+      onPressed: isDisabled ? null : _decode,
+      color: VaultColors.accent,
+    );
+  }
+
+  Widget _buildProgressIndicator() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: VaultColors.surfaceDark,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: VaultColors.borderDark, width: 1),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(
+            width: 48,
+            height: 48,
+            child: CircularProgressIndicator(
+              strokeWidth: 3,
+              color: VaultColors.accent,
+              backgroundColor: VaultColors.borderDark,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Extracting hidden data...',
+            style: GoogleFonts.inter(
+              color: VaultColors.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Analyzing image for steganographic content',
+            style: GoogleFonts.inter(
+              color: VaultColors.textMuted,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultSection(SteganographyProvider provider) {
+    final data = provider.decodedData!;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: VaultColors.cardDark,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: VaultColors.accent.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: VaultColors.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: VaultColors.accent.withValues(alpha: 0.25),
+                    width: 1,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.check_circle_rounded,
+                  color: VaultColors.accent,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Hidden Data Found',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: VaultColors.accent,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: VaultColors.primaryDarker,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: VaultColors.borderDark,
+                width: 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.lock_open_rounded,
+                      size: 14,
+                      color: VaultColors.textMuted,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'DECODED PAYLOAD',
+                      style: GoogleFonts.inter(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2,
+                        color: VaultColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SelectableText(
+                  data,
+                  style: GoogleFonts.inter(
+                    fontSize: 14,
+                    height: 1.6,
+                    color: VaultColors.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: VaultButton(
+                  label: 'Copy',
+                  icon: Icons.copy_rounded,
+                  style: VaultButtonStyle.ghost,
+                  color: VaultColors.textSecondary,
+                  height: 44,
+                  onPressed: () => _copyToClipboard(data),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: VaultButton(
+                  label: 'Decode Another',
+                  icon: Icons.replay_rounded,
+                  style: VaultButtonStyle.ghost,
+                  color: VaultColors.textSecondary,
+                  height: 44,
+                  onPressed: () {
+                    context.read<SteganographyProvider>().reset();
+                    _passwordController.clear();
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorBanner(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: VaultColors.error.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: VaultColors.error.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: VaultColors.error.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.error_outline_rounded,
+              color: VaultColors.error,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: GoogleFonts.inter(
+                color: VaultColors.error,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showImageSourceSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: VaultColors.surfaceDark,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: VaultColors.borderDark,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Select Image Source',
+                  style: GoogleFonts.inter(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    color: VaultColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ListTile(
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: VaultColors.accent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: VaultColors.borderDark,
+                        width: 1,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.photo_library_outlined,
+                      color: VaultColors.accent,
+                    ),
+                  ),
+                  title: Text(
+                    'Gallery',
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w600,
+                      color: VaultColors.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Choose from photo library',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: VaultColors.textMuted,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickImage(ImageSource.gallery);
+                  },
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  leading: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: VaultColors.primaryLight.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: VaultColors.borderDark,
+                        width: 1,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.camera_alt_outlined,
+                      color: VaultColors.primaryLight,
+                    ),
+                  ),
+                  title: Text(
+                    'Camera',
+                    style: GoogleFonts.inter(
+                      fontWeight: FontWeight.w600,
+                      color: VaultColors.textPrimary,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'Take a new photo',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      color: VaultColors.textMuted,
+                    ),
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickImage(ImageSource.camera);
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

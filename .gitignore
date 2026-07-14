@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.env
+*.db
+*.sqlite3
+
+# Flutter
+vault_mobile_app/.dart_tool/
+vault_mobile_app/.packages
+vault_mobile_app/build/
+vault_mobile_app/.flutter-plugins
+vault_mobile_app/.flutter-plugins-dependencies
+vault_mobile_app/pubspec.lock
+vault_mobile_app/.metadata
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+*.log
+
+# Uploads
+backend/uploads/
+
+# Docker
+*.env.local

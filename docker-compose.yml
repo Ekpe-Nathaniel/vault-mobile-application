@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vault_db
+      POSTGRES_USER: vault_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vault_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vault_user -d vault_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - VAULT_ENVIRONMENT=production
+      - VAULT_DATABASE_URL=postgresql+asyncpg://vault_user:${POSTGRES_PASSWORD:-vault_dev_password}@postgres:5432/vault_db
+      - VAULT_SECRET_KEY=${VAULT_SECRET_KEY:-generate-a-real-key}
+      - VAULT_ENCRYPTION_MASTER_KEY=${VAULT_ENCRYPTION_MASTER_KEY:-generate-a-real-key}
+      - VAULT_CORS_ORIGINS=["http://localhost:3000"]
+      - VAULT_RATE_LIMIT_ENABLED=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - upload_data:/app/uploads
+    restart: unless-stopped
+
+  adminer:
+    image: adminer
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  upload_data:
