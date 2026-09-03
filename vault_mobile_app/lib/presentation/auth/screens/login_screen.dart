@@ -46,7 +46,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     final auth = context.read<AuthProvider>();
     await auth.login(email: _emailController.text.trim(), password: _passwordController.text);
     if (auth.isAuthenticated && mounted) {
-      context.go('/vault');
+      context.go('/embed');
     } else if (auth.errorMessage != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(auth.errorMessage!), backgroundColor: VaultColors.error));
     }

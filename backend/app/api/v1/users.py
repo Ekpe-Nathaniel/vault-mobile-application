@@ -10,7 +10,7 @@ from app.core.security import (
     hash_password,
     validate_password_strength,
     validate_username,
-    CredentialsException,
+    credentials_exception,
 )
 from app.models import User, RefreshToken, AuditLog
 from app.schemas.user import UserResponse, UserProfileUpdate, ChangePasswordRequest
@@ -26,16 +26,16 @@ async def get_current_user(
 ) -> User:
     auth_header = request.headers.get("Authorization")
     if not auth_header or not auth_header.startswith("Bearer "):
-        raise CredentialsException
+        raise credentials_exception()
     token = auth_header.split(" ")[1]
     payload = verify_token(token)
     user_id = payload.get("sub")
     if user_id is None:
-        raise CredentialsException
+        raise credentials_exception()
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if user is None or not user.is_active:
-        raise CredentialsException
+        raise credentials_exception()
     return user
 
 

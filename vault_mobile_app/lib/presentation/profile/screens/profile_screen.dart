@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -76,11 +77,11 @@ class _ProfileScreenState extends State<ProfileScreen>
           VaultHeader(
             title: 'Profile',
             subtitle: 'Manage your account',
-            trailing: Consumer<ThemeProvider>(
-              builder: (context, themeProvider, _) {
-                final isDark = themeProvider.isDark;
-                return GestureDetector(
-                  onTap: () => themeProvider.toggleTheme(),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () => context.push('/settings'),
                   child: Container(
                     width: 40,
                     height: 40,
@@ -89,14 +90,37 @@ class _ProfileScreenState extends State<ProfileScreen>
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: VaultColors.borderDark),
                     ),
-                    child: Icon(
-                      isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                      color: VaultColors.gold,
+                    child: const Icon(
+                      Icons.settings_rounded,
                       size: 20,
+                      color: VaultColors.textSecondary,
                     ),
                   ),
-                );
-              },
+                ),
+                const SizedBox(width: 10),
+                Consumer<ThemeProvider>(
+                  builder: (context, themeProvider, _) {
+                    final isDark = themeProvider.isDark;
+                    return GestureDetector(
+                      onTap: () => themeProvider.toggleTheme(),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: VaultColors.surfaceDark,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: VaultColors.borderDark),
+                        ),
+                        child: Icon(
+                          isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                          color: VaultColors.gold,
+                          size: 20,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
           Expanded(

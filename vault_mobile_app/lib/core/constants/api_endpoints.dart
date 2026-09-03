@@ -15,11 +15,7 @@ class ApiEndpoints {
   static const String userProfile = '/users/me';
   static const String changePassword = '/users/change-password';
 
-  static const String vaultItems = '/vault';
-  static String vaultItem(String id) => '/vault/$id';
   static const String vaultEmbed = '/vault/embed';
   static const String vaultExtract = '/vault/extract';
-  static const String vaultEncode = '/vault/encode';
-  static const String vaultDecode = '/vault/decode';
   static const String vaultCapacity = '/vault/capacity';
 }

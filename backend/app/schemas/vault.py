@@ -30,6 +30,7 @@ class VaultItemResponse(BaseModel):
     user_id: str
     title: str
     category: str
+    encrypted_payload: str
     cover_image_filename: str | None = None
     stego_metadata: str | None = None
     is_hidden: bool = False

@@ -215,7 +215,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> with SingleTicker
             const SizedBox(height: 12),
             Text('Your email has been verified successfully', style: GoogleFonts.inter(color: VaultColors.textSecondary, fontSize: 15)),
             const SizedBox(height: 48),
-            VaultButton(label: 'Continue to Vault', onPressed: () => context.go('/vault')),
+            VaultButton(label: 'Continue to VAULT', onPressed: () => context.go('/embed')),
           ],
         ),
       ),

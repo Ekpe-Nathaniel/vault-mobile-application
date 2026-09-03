@@ -8,6 +8,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../common/widgets/vault_button.dart';
 import '../../common/widgets/vault_header.dart';
 import '../../common/widgets/vault_text_field.dart';
+import '../../history/providers/history_provider.dart';
 import '../providers/steganography_provider.dart';
 
 class DecodeScreen extends StatefulWidget {
@@ -63,7 +64,21 @@ class _DecodeScreenState extends State<DecodeScreen>
 
   Future<void> _decode() async {
     if (!_formKey.currentState!.validate()) return;
-    await context.read<SteganographyProvider>().decodeImage();
+    final password = _passwordController.text.trim();
+    final history = context.read<HistoryProvider>();
+    final provider = context.read<SteganographyProvider>();
+    await provider.decodeImage(password);
+    history.add(
+      HistoryEntry(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        type: HistoryType.extract,
+        status: provider.decodeState == StegoState.success
+            ? HistoryStatus.success
+            : HistoryStatus.failed,
+        filename: provider.selectedStegoImage?.name ?? 'image',
+        timestamp: DateTime.now(),
+      ),
+    );
   }
 
   void _copyToClipboard(String text) {
@@ -95,9 +110,8 @@ class _DecodeScreenState extends State<DecodeScreen>
                 slivers: [
                   const SliverToBoxAdapter(
                     child: VaultHeader(
-                      title: 'Decode',
+                      title: 'Extract',
                       subtitle: 'Extract hidden data from an image',
-                      showBack: true,
                     ),
                   ),
                   SliverPadding(

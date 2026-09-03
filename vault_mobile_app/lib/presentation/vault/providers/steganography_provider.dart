@@ -49,7 +49,7 @@ class SteganographyProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> encodeData(String secretData) async {
+  Future<void> encodeData(String secretData, String encryptionKey) async {
     if (_selectedCoverImage == null) {
       _errorMessage = 'Please select a cover image';
       notifyListeners();
@@ -64,6 +64,7 @@ class SteganographyProvider extends ChangeNotifier {
       final bytes = await _selectedCoverImage!.readAsBytes();
       _encodeResult = await _vaultRepository.encodeData(
         secretData: secretData,
+        encryptionKey: encryptionKey,
         coverImageBytes: bytes,
         filename: _selectedCoverImage!.name,
       );
@@ -76,7 +77,7 @@ class SteganographyProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> decodeImage() async {
+  Future<void> decodeImage(String encryptionKey) async {
     if (_selectedStegoImage == null) {
       _errorMessage = 'Please select an image to decode';
       notifyListeners();
@@ -90,10 +91,11 @@ class SteganographyProvider extends ChangeNotifier {
     try {
       final bytes = await _selectedStegoImage!.readAsBytes();
       final result = await _vaultRepository.decodeData(
+        encryptionKey: encryptionKey,
         stegoImageBytes: bytes,
         filename: _selectedStegoImage!.name,
       );
-      _decodedData = result['hidden_data'] as String?;
+      _decodedData = result['secret_data'] as String?;
       _decodeState = StegoState.success;
     } catch (e) {
       _decodeState = StegoState.error;

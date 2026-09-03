@@ -1,3 +1,5 @@
+import '../config/server_config.dart';
+
 class AppConstants {
   AppConstants._();
 
@@ -5,7 +7,7 @@ class AppConstants {
   static const String appTagline = 'Secure Steganography Platform';
   static const String appDescription = 'Encrypt and hide your sensitive data inside images using AES-256-GCM encryption and LSB steganography.';
 
-  static const String baseUrl = 'http://10.0.2.2:8000';
+  static String get baseUrl => ServerConfig.baseUrl;
   static const String apiPrefix = '/api/v1';
 
   static const String accessTokenKey = 'vault_access_token';

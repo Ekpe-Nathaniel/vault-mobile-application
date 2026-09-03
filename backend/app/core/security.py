@@ -15,11 +15,15 @@ settings = get_settings()
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-CredentialsException = HTTPException(
-    status_code=status.HTTP_401_UNAUTHORIZED,
-    detail="Could not validate credentials",
-    headers={"WWW-Authenticate": "Bearer"},
-)
+def credentials_exception() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+CredentialsException = credentials_exception
 
 
 def create_access_token(
@@ -48,7 +52,7 @@ def verify_token(token: str) -> dict:
         )
         return payload
     except JWTError:
-        raise CredentialsException
+        raise CredentialsException()
 
 
 def verify_password(plain: str, hashed: str) -> bool:

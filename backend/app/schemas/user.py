@@ -4,7 +4,10 @@ from pydantic import BaseModel, ConfigDict
 
 
 class UserResponse(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True)
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+        from_attributes=True,
+    )
 
     id: str
     email: str
@@ -13,7 +16,6 @@ class UserResponse(BaseModel):
     is_verified: bool = False
     avatar_url: str | None = None
     created_at: datetime
-
 
 class UserProfileUpdate(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)

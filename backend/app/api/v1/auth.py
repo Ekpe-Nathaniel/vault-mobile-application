@@ -10,7 +10,7 @@ from app.core.config import get_settings
 from app.core.security import (
     create_access_token, create_refresh_token, verify_password,
     hash_password, verify_token, generate_token_urlsafe,
-    validate_password_strength, validate_username, CredentialsException,
+    validate_password_strength, validate_username, credentials_exception,
 )
 from app.models import User, RefreshToken, EmailVerificationToken, PasswordResetToken, AuditLog
 from app.schemas.auth import (
@@ -96,10 +96,19 @@ async def signup(
             detail="Username already taken",
         )
 
+    try:
+        hashed = hash_password(body.password)
+    except Exception:
+        logger.error("password_hash_error")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Account creation failed. Please try again.",
+        )
+
     user = User(
         email=body.email,
         username=body.username,
-        hashed_password=hash_password(body.password),
+        hashed_password=hashed,
         full_name=body.full_name,
     )
     db.add(user)
@@ -140,9 +149,15 @@ async def login(
     user = result.scalar_one_or_none()
 
     if not user or not user.hashed_password:
-        raise CredentialsException
+        raise credentials_exception()
 
-    if not verify_password(body.password, user.hashed_password):
+    try:
+        password_valid = verify_password(body.password, user.hashed_password)
+    except Exception:
+        logger.error("password_verify_error", user_id=user.id)
+        raise credentials_exception()
+
+    if not password_valid:
         await _create_audit_log(
             db,
             user_id=user.id,
@@ -150,7 +165,7 @@ async def login(
             resource_type="auth",
             request=request,
         )
-        raise CredentialsException
+        raise credentials_exception()
 
     if not user.is_active:
         raise HTTPException(
@@ -186,7 +201,7 @@ async def refresh_token(
     db_token = result.scalar_one_or_none()
 
     if not db_token:
-        raise CredentialsException
+        raise credentials_exception()
 
     if db_token.is_revoked:
         raise HTTPException(
@@ -203,7 +218,7 @@ async def refresh_token(
     user_result = await db.execute(select(User).where(User.id == db_token.user_id))
     user = user_result.scalar_one_or_none()
     if not user or not user.is_active:
-        raise CredentialsException
+        raise credentials_exception()
 
     db_token.is_revoked = True
     await db.flush()
@@ -381,7 +396,7 @@ async def reset_password(
     revoke_result = await db.execute(
         select(RefreshToken).where(
             RefreshToken.user_id == user.id,
-            RefreshToken.is_revoked == False,
+            RefreshToken.is_revoked.is_(False),
         )
     )
     for rt in revoke_result.scalars().all():

@@ -57,9 +57,8 @@ class StegoEngine:
         if payload_size > self.max_payload_bytes:
             return False, f"Payload size {payload_size} exceeds max {self.max_payload_bytes}"
         capacity = self.calculate_capacity(image_bytes)
-        total_needed = HEADER_SIZE + payload_size
-        if total_needed > capacity:
-            return False, f"Payload needs {total_needed} bits but image holds {capacity}"
+        if payload_size > capacity:
+            return False, f"Payload needs {payload_size} bytes but image holds {capacity} bytes"
         return True, "valid"
 
     def calculate_capacity(self, image_bytes: bytes) -> int:

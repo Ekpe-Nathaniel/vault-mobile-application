@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/user_model.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../../core/network/backend_gateway.dart';
 import '../../../core/utils/logger.dart';
 
 enum AuthState { initial, loading, authenticated, unauthenticated, error }
@@ -24,10 +25,27 @@ class AuthProvider extends ChangeNotifier {
   bool get isAuthenticated => _state == AuthState.authenticated;
   bool get isLoading => _state == AuthState.loading;
 
+  /// Waits for the embedded backend to come up before hitting the API.
+  Future<void> _ensureBackendReady({Duration timeout = const Duration(seconds: 25)}) async {
+    try {
+      await BackendGateway.waitUntilReady(timeout: timeout);
+    } catch (_) {
+      final logTail = await BackendGateway.readLogTail();
+      throw NetworkException(
+        message: 'The local backend could not be started.\n\nBackend log:\n$logTail',
+      );
+    }
+  }
+
   Future<void> initialize() async {
     _state = AuthState.loading;
     notifyListeners();
     
+    try {
+      await _ensureBackendReady(timeout: const Duration(seconds: 40));
+    } catch (e) {
+      AppLogger.error(_tag, 'Backend not ready at startup', e);
+    }
     try {
       final isLoggedIn = await _authRepository.isLoggedIn();
       if (isLoggedIn) {
@@ -49,6 +67,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await _ensureBackendReady();
       await _authRepository.login(email: email, password: password);
       _user = await _authRepository.getCurrentUser();
       _state = AuthState.authenticated;
@@ -69,6 +88,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      await _ensureBackendReady();
       await _authRepository.signup(email: email, username: username, password: password, fullName: fullName);
       _user = await _authRepository.getCurrentUser();
       _state = AuthState.authenticated;

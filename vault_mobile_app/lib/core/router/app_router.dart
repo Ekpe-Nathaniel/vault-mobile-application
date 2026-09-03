@@ -6,39 +6,61 @@ import '../../presentation/auth/screens/login_screen.dart';
 import '../../presentation/auth/screens/signup_screen.dart';
 import '../../presentation/auth/screens/forgot_password_screen.dart';
 import '../../presentation/auth/screens/verify_email_screen.dart';
-import '../../presentation/vault/screens/vault_home_screen.dart';
-import '../../presentation/vault/screens/add_vault_item_screen.dart';
 import '../../presentation/vault/screens/encode_screen.dart';
 import '../../presentation/vault/screens/decode_screen.dart';
-import '../../presentation/vault/screens/vault_item_detail_screen.dart';
+import '../../presentation/history/screens/history_screen.dart';
 import '../../presentation/profile/screens/profile_screen.dart';
 import '../../presentation/profile/screens/settings_screen.dart';
 import '../../presentation/common/widgets/vault_bottom_nav.dart';
+import '../../presentation/auth/providers/auth_provider.dart';
+
+const _publicRoutes = ['/splash', '/onboarding', '/auth/login', '/auth/signup', '/auth/forgot-password', '/auth/verify-email'];
 
 class VaultRouter {
-  static final GoRouter router = GoRouter(
-    initialLocation: '/splash',
-    routes: [
-      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: '/auth/login', builder: (_, _) => const LoginScreen()),
-      GoRoute(path: '/auth/signup', builder: (_, _) => const SignupScreen()),
-      GoRoute(path: '/auth/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
-      GoRoute(path: '/auth/verify-email', builder: (_, _) => const VerifyEmailScreen()),
-      ShellRoute(
-        builder: (_, _, child) => VaultShell(child: child),
-        routes: [
-          GoRoute(path: '/vault', builder: (_, _) => const VaultHomeScreen()),
-          GoRoute(path: '/vault/add', builder: (_, _) => const AddVaultItemScreen()),
-          GoRoute(path: '/vault/encode', builder: (_, _) => const EncodeScreen()),
-          GoRoute(path: '/vault/decode', builder: (_, _) => const DecodeScreen()),
-          GoRoute(path: '/vault/:id', builder: (_, state) => VaultItemDetailScreen(itemId: state.pathParameters['id']!)),
-        ],
-      ),
-      GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
-      GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
-    ],
-  );
+  static final rootNavigatorKey = GlobalKey<NavigatorState>();
+
+  static GoRouter createRouter(AuthProvider authProvider) {
+    return GoRouter(
+      navigatorKey: rootNavigatorKey,
+      initialLocation: '/splash',
+      refreshListenable: authProvider,
+      redirect: (context, state) {
+        final isAuthenticated = authProvider.isAuthenticated;
+        final isAuthLoading = authProvider.state == AuthState.loading;
+        final location = state.uri.toString();
+
+        if (isAuthLoading && location == '/splash') return null;
+
+        if (isAuthenticated && _publicRoutes.contains(location)) {
+          return '/embed';
+        }
+
+        if (!isAuthenticated && !_publicRoutes.contains(location)) {
+          return '/auth/login';
+        }
+
+        return null;
+      },
+      routes: [
+        GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+        GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+        GoRoute(path: '/auth/login', builder: (_, _) => const LoginScreen()),
+        GoRoute(path: '/auth/signup', builder: (_, _) => const SignupScreen()),
+        GoRoute(path: '/auth/forgot-password', builder: (_, _) => const ForgotPasswordScreen()),
+        GoRoute(path: '/auth/verify-email', builder: (_, _) => const VerifyEmailScreen()),
+        ShellRoute(
+          builder: (_, _, child) => VaultShell(child: child),
+          routes: [
+            GoRoute(path: '/embed', builder: (_, _) => const EncodeScreen()),
+            GoRoute(path: '/extract', builder: (_, _) => const DecodeScreen()),
+            GoRoute(path: '/history', builder: (_, _) => const HistoryScreen()),
+            GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
+            GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class VaultShell extends StatelessWidget {
@@ -47,7 +69,8 @@ class VaultShell extends StatelessWidget {
 
   int _getCurrentIndex(BuildContext context) {
     final location = GoRouterState.of(context).uri.toString();
-    if (location.startsWith('/vault/encode') || location.startsWith('/vault/decode') || location.startsWith('/vault/add')) return 1;
+    if (location.startsWith('/extract')) return 1;
+    if (location.startsWith('/history')) return 2;
     if (location.startsWith('/profile') || location.startsWith('/settings')) return 3;
     return 0;
   }
@@ -61,9 +84,9 @@ class VaultShell extends StatelessWidget {
         currentIndex: currentIndex,
         onTap: (index) {
           switch (index) {
-            case 0: context.go('/vault');
-            case 1: context.go('/vault/encode');
-            case 2: context.go('/vault/decode');
+            case 0: context.go('/embed');
+            case 1: context.go('/extract');
+            case 2: context.go('/history');
             case 3: context.go('/profile');
           }
         },

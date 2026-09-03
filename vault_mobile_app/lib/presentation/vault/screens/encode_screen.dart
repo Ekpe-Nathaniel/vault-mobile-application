@@ -1,12 +1,17 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/logger.dart';
 import '../../common/widgets/vault_button.dart';
 import '../../common/widgets/vault_header.dart';
 import '../../common/widgets/vault_text_field.dart';
+import '../../history/providers/history_provider.dart';
 import '../providers/steganography_provider.dart';
 
 class EncodeScreen extends StatefulWidget {
@@ -67,7 +72,20 @@ class _EncodeScreenState extends State<EncodeScreen>
     final secret = _secretController.text.trim();
     final password = _passwordController.text.trim();
     final payload = password.isNotEmpty ? '$password\n$secret' : secret;
-    await context.read<SteganographyProvider>().encodeData(payload);
+    final history = context.read<HistoryProvider>();
+    final provider = context.read<SteganographyProvider>();
+    await provider.encodeData(payload, password);
+    history.add(
+      HistoryEntry(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        type: HistoryType.embed,
+        status: provider.encodeState == StegoState.success
+            ? HistoryStatus.success
+            : HistoryStatus.failed,
+        filename: provider.selectedCoverImage?.name ?? 'image',
+        timestamp: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -84,9 +102,8 @@ class _EncodeScreenState extends State<EncodeScreen>
                 slivers: [
                   const SliverToBoxAdapter(
                     child: VaultHeader(
-                      title: 'Encode',
+                      title: 'Embed',
                       subtitle: 'Hide secret data inside an image',
-                      showBack: true,
                     ),
                   ),
                   SliverPadding(
@@ -539,7 +556,7 @@ class _EncodeScreenState extends State<EncodeScreen>
                   label: 'Save',
                   icon: Icons.save_alt_rounded,
                   color: VaultColors.success,
-                  onPressed: () {},
+                  onPressed: () => _saveStegoImageWithFeedback(provider),
                 ),
               ),
               const SizedBox(width: 10),
@@ -549,7 +566,7 @@ class _EncodeScreenState extends State<EncodeScreen>
                   icon: Icons.share_rounded,
                   style: VaultButtonStyle.outlined,
                   color: VaultColors.accent,
-                  onPressed: () {},
+                  onPressed: () => _shareStegoImage(provider),
                 ),
               ),
             ],
@@ -567,6 +584,72 @@ class _EncodeScreenState extends State<EncodeScreen>
             },
           ),
         ],
+      ),
+    );
+  }
+
+  Future<String?> _saveStegoImage(SteganographyProvider provider) async {
+    final result = provider.encodeResult;
+    final outputBytes = result?['output_bytes'];
+    if (outputBytes is! String || outputBytes.isEmpty) return null;
+    try {
+      final bytes = base64Decode(outputBytes);
+      final outputFilename =
+          (result!['filename'] as String?) ?? 'encoded_image.png';
+      final docsDir = await getApplicationDocumentsDirectory();
+      final dir =
+          Directory('${docsDir.path}${Platform.pathSeparator}vault_stego');
+      await dir.create(recursive: true);
+      final file =
+          File('${dir.path}${Platform.pathSeparator}$outputFilename');
+      await file.writeAsBytes(bytes);
+      return file.path;
+    } catch (e) {
+      AppLogger.error('EncodeScreen', 'Save stego image failed', e);
+      return null;
+    }
+  }
+
+  Future<void> _saveStegoImageWithFeedback(
+    SteganographyProvider provider,
+  ) async {
+    final path = await _saveStegoImage(provider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          path != null ? 'Saved to $path' : 'Save failed',
+          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
+        ),
+        backgroundColor: path != null
+            ? VaultColors.success
+            : VaultColors.error,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Future<void> _shareStegoImage(SteganographyProvider provider) async {
+    final path = await _saveStegoImage(provider);
+    if (path == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Share failed — no encoded image available'),
+          backgroundColor: VaultColors.error,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
+      return;
+    }
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(path, mimeType: 'image/png')],
+        subject: 'VAULT stego image',
       ),
     );
   }

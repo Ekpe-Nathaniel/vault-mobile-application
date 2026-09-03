@@ -20,9 +20,9 @@ class VaultBottomNav extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildItem(0, Icons.shield_rounded, 'Vault'),
-              _buildItem(1, Icons.lock_person_rounded, 'Encrypt'),
-              _buildItem(2, Icons.key_rounded, 'Extract'),
+              _buildItem(0, Icons.lock_person_rounded, 'Embed'),
+              _buildItem(1, Icons.key_rounded, 'Extract'),
+              _buildItem(2, Icons.history_rounded, 'History'),
               _buildItem(3, Icons.person_rounded, 'Profile'),
             ],
           ),

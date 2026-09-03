@@ -2,10 +2,20 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.chaquo.python") version "17.0.0"
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pip {
+            install("-r", "requirements-android.txt")
+        }
+    }
 }
 
 android {
-    namespace = "com.example.vault_mobile_app"
+    namespace = "com.vault.app"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -15,14 +25,18 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.vault_mobile_app"
+        applicationId = "com.vault.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Chaquopy 17 ships Python only for 64-bit ABIs.
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildTypes {

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -88,9 +89,9 @@ _WELCOME_CONTENT = """
 """
 
 
-def _send_email(to_email: str, subject: str, html_body: str) -> bool:
+async def _send_email(to_email: str, subject: str, html_body: str) -> bool:
     settings = get_settings()
-    try:
+    def _send_sync():
         msg = MIMEMultipart("alternative")
         msg["From"] = f"VAULT <{settings.SMTP_FROM}>"
         msg["To"] = to_email
@@ -105,6 +106,8 @@ def _send_email(to_email: str, subject: str, html_body: str) -> bool:
             if settings.SMTP_USER and settings.SMTP_PASSWORD:
                 server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
             server.sendmail(settings.SMTP_FROM, to_email, msg.as_string())
+    try:
+        await asyncio.to_thread(_send_sync)
         logger.info("email_sent", to=to_email, subject=subject)
         return True
     except smtplib.SMTPException as e:
@@ -127,7 +130,7 @@ async def send_verification_email(email: str, token: str, username: str = "") ->
         logger.info("dev_email_verification", email=email, token=token)
         return True
     html = _wrap_template(_VERIFICATION_CONTENT.format(token=token))
-    return _send_email(email, "VAULT - Verify Your Email Address", html)
+    return await _send_email(email, "VAULT - Verify Your Email Address", html)
 
 
 async def send_password_reset_email(email: str, token: str) -> bool:
@@ -136,7 +139,7 @@ async def send_password_reset_email(email: str, token: str) -> bool:
         logger.info("dev_password_reset", email=email, token=token)
         return True
     html = _wrap_template(_PASSWORD_RESET_CONTENT.format(token=token))
-    return _send_email(email, "VAULT - Password Reset Request", html)
+    return await _send_email(email, "VAULT - Password Reset Request", html)
 
 
 async def send_welcome_email(email: str, username: str) -> bool:
@@ -145,4 +148,4 @@ async def send_welcome_email(email: str, username: str) -> bool:
         logger.info("dev_welcome_email", email=email, username=username)
         return True
     html = _wrap_template(_WELCOME_CONTENT.format(username=username))
-    return _send_email(email, "Welcome to VAULT", html)
+    return await _send_email(email, "Welcome to VAULT", html)

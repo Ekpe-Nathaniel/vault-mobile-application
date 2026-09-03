@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import '../../../core/config/server_config.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../common/widgets/vault_card.dart';
 import '../../common/widgets/vault_button.dart';
@@ -48,10 +50,11 @@ class _SettingsScreenState extends State<SettingsScreen>
       backgroundColor: VaultColors.backgroundDark,
       body: Column(
         children: [
-          const VaultHeader(
+          VaultHeader(
             title: 'Settings',
             subtitle: 'Customize your experience',
             showBack: true,
+            onBackPressed: () => context.pop(),
           ),
           Expanded(
             child: FadeTransition(
@@ -70,6 +73,10 @@ class _SettingsScreenState extends State<SettingsScreen>
                       _buildSectionHeader('Security'),
                       const SizedBox(height: 12),
                       _buildSecuritySection(),
+                      const SizedBox(height: 28),
+                      _buildSectionHeader('Connection'),
+                      const SizedBox(height: 12),
+                      _buildServerUrlTile(),
                       const SizedBox(height: 28),
                       _buildSectionHeader('About VAULT'),
                       const SizedBox(height: 12),
@@ -292,6 +299,123 @@ class _SettingsScreenState extends State<SettingsScreen>
             if (trailing == null && onTap != null)
               const Icon(Icons.chevron_right_rounded, color: VaultColors.textMuted, size: 22),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildServerUrlTile() {
+    return VaultCard(
+      child: Column(
+        children: [
+          _buildSecurityTile(
+            icon: Icons.dns_rounded,
+            title: 'Server URL',
+            subtitle: ServerConfig.baseUrl,
+            onTap: () => _showServerUrlDialog(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showServerUrlDialog() {
+    final controller = TextEditingController(text: ServerConfig.baseUrl);
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: VaultColors.surfaceDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: VaultColors.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(Icons.dns_rounded, color: VaultColors.accent, size: 28),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Server URL',
+                style: GoogleFonts.inter(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Enter the backend server address. Changes take effect on next app launch.',
+                style: GoogleFonts.inter(
+                  fontSize: 12,
+                  color: VaultColors.textSecondary,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: controller,
+                style: GoogleFonts.inter(color: Colors.white, fontSize: 14),
+                decoration: InputDecoration(
+                  hintText: 'http://192.168.1.100:8000',
+                  hintStyle: GoogleFonts.inter(color: VaultColors.textMuted, fontSize: 14),
+                  filled: true,
+                  fillColor: VaultColors.backgroundDark,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: VaultColors.borderDark),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: VaultColors.borderDark),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: VaultColors.accent),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                children: [
+                  Expanded(
+                    child: VaultButton(
+                      label: 'Reset',
+                      style: VaultButtonStyle.ghost,
+                      onPressed: () async {
+                        await ServerConfig.resetToDefault();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) setState(() {});
+                      },
+                      height: 46,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: VaultButton(
+                      label: 'Save',
+                      onPressed: () async {
+                        final url = controller.text.trim();
+                        if (url.isNotEmpty) {
+                          await ServerConfig.setBaseUrl(url);
+                        }
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) setState(() {});
+                      },
+                      height: 46,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -103,44 +103,54 @@ class _AuthInterceptor extends Interceptor {
   _AuthInterceptor(this._dio, this._secureStorage);
 
   @override
-  void onRequest(RequestOptions options, RequestInterceptorHandler handler) async {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (options.path.contains('/auth/login') || 
         options.path.contains('/auth/signup') ||
         options.path.contains('/auth/refresh')) {
       return handler.next(options);
     }
 
-    final token = await _secureStorage.read(key: AppConstants.accessTokenKey);
-    if (token != null) {
-      options.headers['Authorization'] = 'Bearer $token';
-    }
-    handler.next(options);
+    _secureStorage.read(key: AppConstants.accessTokenKey).then((token) {
+      if (token != null) {
+        options.headers['Authorization'] = 'Bearer $token';
+      }
+      handler.next(options);
+    }).catchError((_) {
+      handler.next(options);
+    });
   }
 
   @override
-  void onError(DioException err, ErrorInterceptorHandler handler) async {
+  void onError(DioException err, ErrorInterceptorHandler handler) {
     if (err.response?.statusCode == 401 && err.requestOptions.path != ApiEndpoints.refreshToken) {
-      try {
-        final refreshToken = await _secureStorage.read(key: AppConstants.refreshTokenKey);
+      _secureStorage.read(key: AppConstants.refreshTokenKey).then((refreshToken) async {
         if (refreshToken != null) {
-          final response = await _dio.post(ApiEndpoints.refreshToken, data: {
-            'refresh_token': refreshToken,
-          });
-          final newAccessToken = response.data['access_token'];
-          final newRefreshToken = response.data['refresh_token'];
-          
-          await _secureStorage.write(key: AppConstants.accessTokenKey, value: newAccessToken);
-          await _secureStorage.write(key: AppConstants.refreshTokenKey, value: newRefreshToken);
+          try {
+            final response = await _dio.post(ApiEndpoints.refreshToken, data: {
+              'refresh_token': refreshToken,
+            });
+            final newAccessToken = response.data['access_token'];
+            final newRefreshToken = response.data['refresh_token'];
+            
+            await _secureStorage.write(key: AppConstants.accessTokenKey, value: newAccessToken);
+            await _secureStorage.write(key: AppConstants.refreshTokenKey, value: newRefreshToken);
 
-          err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
-          final retryResponse = await _dio.fetch(err.requestOptions);
-          return handler.resolve(retryResponse);
+            err.requestOptions.headers['Authorization'] = 'Bearer $newAccessToken';
+            final retryResponse = await _dio.fetch(err.requestOptions);
+            handler.resolve(retryResponse);
+          } catch (_) {
+            await _secureStorage.deleteAll();
+            handler.next(err);
+          }
+        } else {
+          handler.next(err);
         }
-      } catch (_) {
-        await _secureStorage.deleteAll();
-      }
+      }).catchError((_) {
+        handler.next(err);
+      });
+    } else {
+      handler.next(err);
     }
-    handler.next(err);
   }
 }
 

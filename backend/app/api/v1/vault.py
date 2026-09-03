@@ -1,6 +1,5 @@
 import math
 import os
-import tempfile
 from uuid import uuid4
 
 from fastapi import (
@@ -69,7 +68,6 @@ def _create_audit_log(
     resource_id: str | None = None,
     ip_address: str | None = None,
     user_agent: str | None = None,
-    details: str | None = None,
 ) -> AuditLog:
     log = AuditLog(
         id=uuid4().hex,
